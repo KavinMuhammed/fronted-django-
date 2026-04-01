@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Playfair+Display:wght@400;600;700;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body {
+    @apply bg-royal-dark text-white antialiased;
+    font-family: "Cormorant Garamond", serif;
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+  }
+  
+  ::selection {
+    @apply bg-gold/30 text-white;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-royal-dark;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-gold/20 rounded-full border-2 border-royal-dark hover:bg-gold/40;
+  }
+}
+
+@layer utilities {
+  .glass {
+    @apply backdrop-blur-md border border-gold/10 shadow-2xl;
+    background: rgba(15, 15, 15, 0.4);
+  }
+  .text-glow {
+    text-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+  }
+  .bg-gold-gradient {
+    background: linear-gradient(135deg, #D4AF37 0%, #8B6914 100%);
+  }
+}
+
+.has-custom-cursor * {
+  cursor: none !important;
+}
+
+.snake-segment {
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.8), 0 0 25px rgba(212, 175, 55, 0.4);
+}
