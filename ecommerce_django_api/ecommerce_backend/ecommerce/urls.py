@@ -7,13 +7,34 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularSwaggerView,
     SpectacularRedocView,
 )
 
+def api_root(request):
+    """
+    Landing page for the Kings Garments API.
+    """
+    return JsonResponse({
+        "status": "online",
+        "message": "Welcome to the Kings Garments Royal API",
+        "endpoints": {
+            "admin": "/admin/",
+            "api_auth": "/api/auth/",
+            "api_products": "/api/products/",
+            "api_cart": "/api/cart/",
+            "api_orders": "/api/orders/",
+            "api_payments": "/api/payments/",
+            "docs": "/api/docs/"
+        }
+    })
+
 urlpatterns = [
+    path("", api_root, name="api-root"),
+    path("api/", api_root, name="api-root-alt"),
     # ── Django Admin ──────────────────────────────────────────
     path("admin/", admin.site.urls),
 

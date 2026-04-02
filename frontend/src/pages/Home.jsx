@@ -1,31 +1,54 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { PRODUCTS, FLAGS } from '../data/products';
 import ProductCard from '../components/ProductCard';
 import CinematicIntro from '../animations/3DIntro';
+import productService from '../services/productService';
 
 export default function Home() {
   const [introFinished, setIntroFinished] = useState(false);
-  const featured = PRODUCTS.filter(p => ["Bestseller", "Luxury", "New"].includes(p.badge)).slice(0, 8);
-  
-  // Group products by country
-  const byCountry = {};
-  PRODUCTS.forEach(p => {
-    if (p.country) {
-      if (!byCountry[p.country]) byCountry[p.country] = [];
-      byCountry[p.country].push(p);
-    }
-  });
-  const topCountries = Object.entries(byCountry).sort((a,b) => b[1].length - a[1].length).slice(0,8);
-
+  const [featured, setFeatured] = useState([]);
+  const [countries, setCountries] = useState({});
+  const [loading, setLoading] = useState(true);
   const [dragConstraint, setDragConstraint] = useState(0);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [featuredData, allProductsData] = await Promise.all([
+          productService.getFeaturedProducts(),
+          productService.getProducts({ limit: 100 })
+        ]);
+
+        if (featuredData.success) {
+          setFeatured(featuredData.products);
+        }
+
+        if (allProductsData.success) {
+          const byCountry = {};
+          (allProductsData.results || allProductsData.products || []).forEach(p => {
+            const countryName = p.country || "Global";
+            if (!byCountry[countryName]) byCountry[countryName] = [];
+            byCountry[countryName].push(p);
+          });
+          setCountries(byCountry);
+        }
+      } catch (err) {
+        console.error("Failed to load home data", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
   useEffect(() => {
     // 320px width + 24px gap per item = 344px total width approximation per card
-    const sliderWidth = featured.length * 344;
+    const sliderWidth = (featured?.length || 0) * 344;
     const windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1000;
     setDragConstraint(-(sliderWidth - windowWidth + 100)); // 100 for padding allowance
-  }, [featured.length]);
+  }, [featured?.length]);
 
   return (
     <>
@@ -64,7 +87,7 @@ export default function Home() {
                 </h1>
                 
                 <p className="text-gray-400 text-xs md:text-sm lg:text-base max-w-2xl mx-auto leading-loose mb-14 tracking-[0.2em] md:tracking-[0.3em] font-sans">
-                  THE WORLD'S FINEST PRODUCTS, METICULOUSLY CURATED FROM <span className="text-gold font-bold">{Object.keys(byCountry).length}+ COUNTRIES</span> FOR THE DISCERNING GLOBAL CITIZEN.
+                  THE WORLD'S FINEST PRODUCTS, METICULOUSLY CURATED FROM <span className="text-gold font-bold">{Object.keys(countries).length || 0}+ COUNTRIES</span> FOR THE DISCERNING GLOBAL CITIZEN.
                 </p>
                 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
@@ -138,7 +161,7 @@ export default function Home() {
                 </div>
                 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-                  {topCountries.map(([country, prods], i) => (
+                  {Object.entries(countries).sort((a,b) => b[1].length - a[1].length).slice(0,8).map(([country, prods], i) => (
                     <motion.div
                       initial={{ opacity: 0, y: 30 }}
                       whileInView={{ opacity: 1, y: 0 }}
@@ -151,7 +174,7 @@ export default function Home() {
                         className="group flex flex-col items-center justify-center p-8 md:p-12 bg-[#111]/80 backdrop-blur-md border border-white/5 rounded-2xl hover:border-gold/30 hover:bg-[#151515] transition-all duration-500 shadow-lg hover:shadow-[0_10px_30px_rgba(212,175,55,0.15)]"
                       >
                         <span className="text-5xl md:text-6xl mb-6 group-hover:scale-110 group-hover:rotate-[10deg] transition-transform duration-500 filter drop-shadow-lg">
-                          {FLAGS[country] || "🌍"}
+                          🌍
                         </span>
                         <h3 className="font-display text-lg md:text-xl text-white tracking-widest group-hover:text-gold transition-colors">{country}</h3>
                         <p className="text-gray-500 font-mono text-[9px] md:text-[10px] tracking-[0.3em] mt-3 uppercase">

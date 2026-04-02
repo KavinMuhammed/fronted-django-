@@ -60,6 +60,7 @@ class Product(models.Model):
         max_digits=6, decimal_places=2, null=True, blank=True,
         help_text="Weight in kg"
     )
+    country = models.CharField(max_length=100, blank=True, db_index=True, help_text="Origin country")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,25 +1,63 @@
 import React, { useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { PRODUCTS, FLAGS } from '../data/products';
 import { useCartStore } from '../store/cartStore';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ShieldCheck, Truck, RefreshCcw, Lock } from 'lucide-react';
+import productService from '../services/productService';
+
+const FLAGS = {
+  Japan: "🇯🇵", Korea: "🇰🇷", USA: "🇺🇸", UK: "🇬🇧", Italy: "🇮🇹",
+  France: "🇫🇷", Germany: "🇩🇪", India: "🇮🇳", China: "🇨🇳", Spain: "🇪🇸",
+  Dubai: "🇦🇪", Switzerland: "🇨🇭", Sweden: "🇸🇪", Morocco: "🇲🇦",
+  Turkey: "🇹🇷", Ethiopia: "🇪🇹", Colombia: "🇨🇴", Belgium: "🇧🇪",
+  Brazil: "🇧🇷", Australia: "🇦🇺", Netherlands: "🇳🇱", Greece: "🇬🇷",
+  Mexico: "🇲🇽", Peru: "🇵🇪", Thailand: "🇹🇭", Vietnam: "🇻🇳",
+  Portugal: "🇵🇹", Argentina: "🇦🇷", Egypt: "🇪🇬", Nigeria: "🇳🇬",
+  "United Kingdom": "🇬🇧", "Global": "🌍"
+};
 
 export default function ProductDetail() {
-  const { id } = useParams();
+  const { id } = useParams(); // This is the slug
   const navigate = useNavigate();
   const { addToCart } = useCartStore();
   
-  const product = PRODUCTS.find(p => p.id === parseInt(id));
+  const [product, setProduct] = React.useState(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState(null);
 
   useEffect(() => {
+    const fetchProduct = async () => {
+      setLoading(true);
+      try {
+        const data = await productService.getProductBySlug(id);
+        if (data.success) {
+          setProduct(data.product);
+        } else {
+          setError("Not Found");
+        }
+      } catch (err) {
+        console.error("Failed to fetch product", err);
+        setError("Failed to load treasure.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProduct();
     window.scrollTo(0, 0);
-  }, []);
+  }, [id]);
 
-  if (!product) {
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center min-h-[70vh] bg-[#050505]">
+        <div className="w-12 h-12 border-4 border-gold/20 border-t-gold rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (error || !product) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center min-h-[70vh] bg-[#050505] text-white">
-        <h2 className="font-display text-4xl mb-6">Treasure Not Found</h2>
+        <h2 className="font-display text-4xl mb-6">{error || "Treasure Not Found"}</h2>
         <button onClick={() => navigate('/shop')} className="text-gold border border-gold/50 px-8 py-3 rounded-full tracking-[0.2em] uppercase text-xs hover:bg-gold hover:text-black transition-colors">
           Return to Collection
         </button>
@@ -27,9 +65,17 @@ export default function ProductDetail() {
     );
   }
 
-  const discount = product.orig && product.orig > product.price 
-    ? Math.round((1 - product.price / product.orig) * 100) 
+  const originalPrice = product.compare_price || product.orig;
+  const currentPrice = product.price;
+
+  const discount = originalPrice && originalPrice > currentPrice 
+    ? Math.round((1 - currentPrice / originalPrice) * 100) 
     : 0;
+
+  const rating = product.average_rating || product.rating || 0;
+  const reviews = product.review_count || product.reviews || 0;
+  const category = product.category_name || product.cat;
+  const imageSrc = product.primary_image || product.image;
 
   const features = [
     { icon: <Truck size={20} />, title: "Free Worldwide Shipping" },
@@ -69,11 +115,27 @@ export default function ProductDetail() {
               )}
               
               <motion.div 
-                className="text-[120px] sm:text-[150px] md:text-[200px] filter drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)] group-hover:drop-shadow-[0_0_60px_rgba(212,175,55,0.4)] transition-all duration-500 z-10"
-                whileHover={{ scale: 1.15, rotate: [0, -5, 5, 0] }}
+                className="w-full h-full flex items-center justify-center filter drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)] group-hover:drop-shadow-[0_0_60px_rgba(212,175,55,0.4)] transition-all duration-500 z-10 p-8"
+                whileHover={{ scale: 1.05 }}
                 transition={{ duration: 0.8 }}
               >
-                {product.icon}
+                {imageSrc ? (
+                  <img 
+                    src={imageSrc} 
+                    alt={product.name} 
+                    className="max-w-full max-h-full object-contain"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      e.target.nextSibling.style.display = 'block';
+                    }}
+                  />
+                ) : null}
+                <span 
+                  className="text-[120px] sm:text-[150px] md:text-[200px]"
+                  style={{ display: imageSrc ? 'none' : 'block' }}
+                >
+                  {product.icon || "📦"}
+                </span>
               </motion.div>
             </motion.div>
           </div>
@@ -90,7 +152,7 @@ export default function ProductDetail() {
                   <span className="mr-2 text-sm">{FLAGS[product.country]}</span> {product.country || "GLOBAL"}
                 </span>
                 <span className="text-gold font-mono text-[10px] tracking-[0.3em] uppercase border border-gold/30 px-4 py-1.5 rounded-full">
-                  {product.cat}
+                  {category}
                 </span>
               </div>
 
@@ -102,27 +164,27 @@ export default function ProductDetail() {
                 <div className="flex items-center gap-2 bg-[#111] px-5 py-2.5 rounded-full border border-white/5">
                   <span className="text-gold tracking-widest text-sm flex gap-1">
                     {Array.from({length: 5}).map((_, i) => (
-                      <span key={i} className={i < Math.floor(product.rating) ? "" : "opacity-30"}>★</span>
+                      <span key={i} className={i < Math.floor(rating) ? "" : "opacity-30"}>★</span>
                     ))}
                   </span>
-                  <span className="text-white font-bold text-sm ml-2">{product.rating.toFixed(1)}</span>
-                  <span className="text-gray-500 text-xs ml-1 font-mono">({product.reviews?.toLocaleString()} REVIEWS)</span>
+                  <span className="text-white font-bold text-sm ml-2">{rating.toFixed(1)}</span>
+                  <span className="text-gray-500 text-xs ml-1 font-mono">({reviews?.toLocaleString()} REVIEWS)</span>
                 </div>
               </div>
 
               <p className="text-gray-400 font-sans text-sm md:text-base leading-loose tracking-widest uppercase mb-10 max-w-2xl bg-white/5 p-6 rounded-2xl border-l-[3px] border-gold">
-                {product.desc}
+                {product.description || product.desc}
               </p>
 
               <div className="flex items-end gap-6 mb-12 pb-10 border-b border-white/10">
                 <div className="flex flex-col">
                   {discount > 0 && (
                     <span className="text-gray-500 text-sm tracking-[0.2em] line-through decoration-red-500/50 mb-1">
-                      ${product.orig.toLocaleString(undefined, {minimumFractionDigits: 2})}
+                      ${originalPrice.toLocaleString(undefined, {minimumFractionDigits: 2})}
                     </span>
                   )}
                   <span className="text-gold font-bold text-4xl lg:text-6xl tracking-wider font-sans">
-                    ${product.price.toLocaleString(undefined, {minimumFractionDigits: 2})}
+                    ${currentPrice.toLocaleString(undefined, {minimumFractionDigits: 2})}
                   </span>
                 </div>
                 {discount > 0 && (

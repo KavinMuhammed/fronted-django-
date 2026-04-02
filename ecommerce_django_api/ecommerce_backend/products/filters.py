@@ -13,7 +13,7 @@ class ProductFilter(django_filters.FilterSet):
 
     class Meta:
         model = Product
-        fields = ["category", "is_featured", "min_price", "max_price"]
+        fields = ["category", "is_featured", "min_price", "max_price", "country"]
 
     def filter_in_stock(self, queryset, name, value):
         if value:
