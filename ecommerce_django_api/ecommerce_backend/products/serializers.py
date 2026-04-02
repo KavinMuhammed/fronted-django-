@@ -78,7 +78,7 @@ class ProductListSerializer(serializers.ModelSerializer):
         fields = [
             "id", "name", "slug", "price", "compare_price",
             "discount_percentage", "category", "category_name",
-            "primary_image", "in_stock", "stock",
+            "primary_image", "in_stock", "stock", "country",
             "is_featured", "average_rating", "review_count",
         ]
 
@@ -110,7 +110,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "id", "name", "slug", "description", "price", "compare_price",
             "discount_percentage", "sku", "stock", "in_stock", "category",
             "category_name", "image", "images", "weight", "is_active",
-            "is_featured", "average_rating", "review_count", "reviews",
+            "is_featured", "average_rating", "review_count", "reviews", "country",
             "created_at", "updated_at",
         ]
         read_only_fields = ["id", "slug", "sku", "created_at", "updated_at"]

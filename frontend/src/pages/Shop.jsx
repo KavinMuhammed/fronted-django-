@@ -1,8 +1,19 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
-import { PRODUCTS, CATS, FLAGS } from '../data/products';
 import ProductCard from '../components/ProductCard';
+import productService from '../services/productService';
+
+const FLAGS = {
+  Japan: "🇯🇵", Korea: "🇰🇷", USA: "🇺🇸", UK: "🇬🇧", Italy: "🇮🇹",
+  France: "🇫🇷", Germany: "🇩🇪", India: "🇮🇳", China: "🇨🇳", Spain: "🇪🇸",
+  Dubai: "🇦🇪", Switzerland: "🇨🇭", Sweden: "🇸🇪", Morocco: "🇲🇦",
+  Turkey: "🇹🇷", Ethiopia: "🇪🇹", Colombia: "🇨🇴", Belgium: "🇧🇪",
+  Brazil: "🇧🇷", Australia: "🇦🇺", Netherlands: "🇳🇱", Greece: "🇬🇷",
+  Mexico: "🇲🇽", Peru: "🇵🇪", Thailand: "🇹🇭", Vietnam: "🇻🇳",
+  Portugal: "🇵🇹", Argentina: "🇦🇷", Egypt: "🇪🇬", Nigeria: "🇳🇬",
+  "United Kingdom": "🇬🇧", "Global": "🌍"
+};
 
 export default function Shop() {
   const location = useLocation();
@@ -10,32 +21,81 @@ export default function Shop() {
   const initialCategory = searchParams.get('cat') || "All";
   const initialOrigin = searchParams.get('origin') || "All";
 
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState(["All"]);
+  const [origins, setOrigins] = useState(["All"]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const [category, setCategory] = useState(initialCategory);
   const [origin, setOrigin] = useState(initialOrigin);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("featured");
 
+  // Fetch Categories and initial Origins
+  useEffect(() => {
+    const fetchMetadata = async () => {
+      try {
+        const [catData, prodData] = await Promise.all([
+          productService.getCategories(),
+          productService.getProducts({ limit: 100 })
+        ]);
+        
+        if (catData.success) {
+          setCategories(["All", ...catData.categories.map(c => c.name)]);
+        }
+        
+        if (prodData.success) {
+          const results = prodData.results || prodData.products || [];
+          const uniqueOrigins = ["All", ...Array.from(new Set(results.map(p => p.country).filter(Boolean)))];
+          setOrigins(uniqueOrigins);
+        }
+      } catch (err) {
+        console.error("Failed to fetch shop metadata", err);
+      }
+    };
+    fetchMetadata();
+  }, []);
+
+  // Fetch Products when filters change
+  useEffect(() => {
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const params = {};
+        if (category !== "All") params.category_name = category;
+        if (origin !== "All") params.country = origin;
+        if (search) params.search = search;
+        
+        // Sorting mapping
+        if (sort === "price-low") params.ordering = "price";
+        else if (sort === "price-high") params.ordering = "-price";
+        else if (sort === "featured") params.ordering = "-is_featured";
+        else params.ordering = "-created_at";
+
+        const data = await productService.getProducts(params);
+        if (data.success) {
+          setProducts(data.results || data.products || []);
+        }
+      } catch (err) {
+        setError("Failed to load treasures. Please try again later.");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const delayDebounceFn = setTimeout(() => {
+      fetchProducts();
+    }, 300);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [category, origin, search, sort]);
+
   useEffect(() => {
     if (searchParams.get('cat')) setCategory(searchParams.get('cat'));
     if (searchParams.get('origin')) setOrigin(searchParams.get('origin'));
   }, [location.search]);
-
-  const filteredProducts = useMemo(() => {
-    return PRODUCTS.filter(p => {
-      if (category !== "All" && p.cat !== category) return false;
-      if (origin !== "All" && p.country !== origin) return false;
-      if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && 
-          !(p.country || "").toLowerCase().includes(search.toLowerCase())) return false;
-      return true;
-    }).sort((a, b) => {
-      if (sort === "price-low") return a.price - b.price;
-      if (sort === "price-high") return b.price - a.price;
-      if (sort === "rating") return b.rating - a.rating;
-      return 0; 
-    });
-  }, [category, origin, search, sort]);
-
-  const origins = ["All", ...Array.from(new Set(PRODUCTS.map(p => p.country).filter(Boolean)))];
 
   return (
     <div className="flex-1 w-full relative flex flex-col">
@@ -76,7 +136,7 @@ export default function Shop() {
               />
               
               <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 hide-scrollbar scroll-smooth">
-                {CATS.map(c => (
+                {categories.map(c => (
                   <button
                     key={c}
                     onClick={() => setCategory(c)}
@@ -116,7 +176,7 @@ export default function Shop() {
 
           <div className="flex justify-between items-end border-b border-white/10 pb-4 mb-8">
             <span className="text-gray-500 font-mono text-[10px] tracking-[0.3em] uppercase">
-              Showing {filteredProducts.length} Treasures
+              Showing {products.length} Treasures
             </span>
             {(category !== "All" || search || origin !== "All" || sort !== "featured") && (
               <button 
@@ -131,7 +191,11 @@ export default function Shop() {
           {/* Grid */}
           <div className="flex-1 relative min-h-[400px]">
             <AnimatePresence mode="popLayout">
-              {filteredProducts.length === 0 ? (
+              {loading ? (
+                <div className="absolute inset-0 flex items-center justify-center">
+                   <div className="w-12 h-12 border-4 border-gold/20 border-t-gold rounded-full animate-spin" />
+                </div>
+              ) : products.length === 0 ? (
                 <motion.div 
                   initial={{ opacity: 0, scale: 0.9 }} 
                   animate={{ opacity: 1, scale: 1 }} 
@@ -146,7 +210,7 @@ export default function Shop() {
                 </motion.div>
               ) : (
                 <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8 pb-20">
-                  {filteredProducts.map((p) => (
+                  {products.map((p) => (
                     <motion.div
                       layout
                       initial={{ opacity: 0, scale: 0.9 }}

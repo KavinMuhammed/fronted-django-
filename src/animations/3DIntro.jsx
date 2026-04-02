@@ -5,21 +5,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 function ParticleSwarm(props) {
   const ref = useRef();
-  
+
   // Create an array of random points in a sphere shape for the galaxy/swarm effect
   const sphere = useMemo(() => {
     const array = new Float32Array(3000 * 3);
     for (let i = 0; i < 3000; i++) {
-        // use random spherical distribution
-        const u = Math.random();
-        const v = Math.random();
-        const theta = 2 * Math.PI * u;
-        const phi = Math.acos(2 * v - 1);
-        const r = 1.5 * Math.cbrt(Math.random());
+      // use random spherical distribution
+      const u = Math.random();
+      const v = Math.random();
+      const theta = 2 * Math.PI * u;
+      const phi = Math.acos(2 * v - 1);
+      const r = 1.5 * Math.cbrt(Math.random());
 
-        array[i * 3] = r * Math.sin(phi) * Math.cos(theta);     // x
-        array[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta); // y
-        array[i * 3 + 2] = r * Math.cos(phi);                   // z
+      array[i * 3] = r * Math.sin(phi) * Math.cos(theta);     // x
+      array[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta); // y
+      array[i * 3 + 2] = r * Math.cos(phi);                   // z
     }
     return array;
   }, []);
@@ -77,7 +77,7 @@ export default function CinematicIntro({ onComplete }) {
             <h1 className="text-5xl md:text-7xl lg:text-8xl font-display font-bold text-white tracking-widest uppercase text-glow">
               Kings <span className="text-gold">Garments</span>
             </h1>
-            <motion.p 
+            <motion.p
               className="mt-6 text-gold/80 text-xs md:text-sm tracking-[0.4em] font-sans uppercase font-semibold"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
